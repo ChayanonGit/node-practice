@@ -30,15 +30,52 @@ test("Test ยืมเกินสิทธิ์ ", () => {
 });
 test("Test ยืมหนังสือไม่ว่าง ", () => {
   const lib = createLibrary();
-  lib.borrow(1,1)
+  lib.borrow(1, 1);
   const result = lib.borrow(2, 1);
-  console.log("RESULT : "  , result);
+  console.log("RESULT : ", result);
   assert.strictEqual(result, "Book not avaliable");
 });
-test("NORMAL member return book on time", () => {
+test("normal return on time", () => {
   const lib = createLibrary();
-  lib.borrow(1,1)
-  const result = lib.borrow(2, 1);
-  console.log("RESULT : "  , result);
-  assert.strictEqual(result, "Book not avaliable");
+  lib.borrow(1, 1);
+  const dueDate = new Date("2026-12-10");
+  lib.loans[0].dueDate = dueDate;
+  const returnDate = new Date("2026-12-10");
+  const result = lib.returnBook(1, 1, returnDate);
+  assert.strictEqual(result.fine.message, "ไม่เสียค่าปรับ");
+});
+test("normal return book late", () => {
+  const lib = createLibrary();
+  lib.borrow(1, 1);
+  const dueDate = new Date("2026-12-10");
+  lib.loans[0].dueDate = dueDate;
+  const returnDate = new Date("2026-12-12");
+  const result = lib.returnBook(1, 1, returnDate);
+  assert.strictEqual(result.fine.total, 20);
+});
+test("VIP return book on time", () => {
+  const lib = createLibrary();
+  lib.borrow(2, 1);
+  const dueDate = new Date("2026-12-10");
+  lib.loans[0].dueDate = dueDate;
+  const returnDate = new Date("2026-12-10");
+  const result = lib.returnBook(2, 1, returnDate);
+  assert.strictEqual(result.fine.message, "ไม่เสียค่าปรับ");
+});
+test("VIP return book late", () => {
+  const lib = createLibrary();
+  lib.borrow(2, 1);
+  const dueDate = new Date("2026-12-10");
+  lib.loans[0].dueDate = dueDate;
+  const returnDate = new Date("2026-12-15");
+  const result = lib.returnBook(2, 1, returnDate);
+  assert.strictEqual(result.fine.total, 20);
+});
+
+test("return book not owner", () => {
+  const lib = createLibrary();
+  lib.borrow(1, 2);
+  const returnDate = new Date("2026-12-15");
+  const result = lib.returnBook(1, 1, returnDate);
+  assert.strictEqual(result.message, "Loan Not found");
 });

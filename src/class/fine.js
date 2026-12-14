@@ -4,7 +4,7 @@ class FineCalculator {
     this.loan = loan;
   }
   calculateFine() {
-    let fee = 5;
+    let fee = 10;
     let vipLimit = 3;
     const sum = Math.ceil(
       (this.loan.returnDate.getTime() - this.loan.dueDate.getTime()) / 86400000,

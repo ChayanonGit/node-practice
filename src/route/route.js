@@ -1,9 +1,10 @@
 const express = require('express');
 const router = express.Router();
-const controller  = require('./controller/controller');
-const userController = require('./controller/userController');
-const stockController = require('./controller/stockController');
-const walletController = require('./walletController');
+const controller  = require('../controller/controller');
+const userController = require('../controller/userController');
+const stockController = require('../controller/stockController');
+
+// const walletController = require('./walletController');
 // router.get("/get", (req, res) => {
 //   res.send("GET : Hello, Express!");
 // });
@@ -37,7 +38,9 @@ router.post("/products/:id/stock/in", stockController.addStock);
 
 
 //wallet
-router.post("/wallet/create" ,walletController.addAccount);
+// router.post("/wallet/create" ,walletController.addAccount);
+
+
 
 
 

@@ -1,5 +1,5 @@
-const {FineCalculator} = require ('./fine');
-const {Loan} = require('./loan');
+const { FineCalculator } = require("./fine");
+const { Loan } = require("./loan");
 
 class Library {
   constructor() {
@@ -64,7 +64,10 @@ class Library {
     };
   }
   //return book
-  returnBook(memberId, bookId) {
+  returnBook(memberId, bookId, returnDate) {
+    if (!returnDate) {
+      returnDate = new Date();
+    }
     let foundMember = null;
     let foundBook = null;
     let foundLoan = null;
@@ -109,7 +112,7 @@ class Library {
     }
     //return book
     foundBook.returnBook(foundLoan.bookId);
-    foundLoan.returnBook(new Date());
+    foundLoan.returnBook(returnDate);
 
     // FineCalculator
     const fine = new FineCalculator(foundLoan, foundMember);
@@ -121,4 +124,4 @@ class Library {
   }
 }
 
-module.exports =  {Library};
+module.exports = { Library };
