@@ -9,10 +9,12 @@ class NotificationService {
       "SELECT id, email, phone, line_user_id FROM users WHERE id = $1",
       [data.userId],
     );
-    const message = data.message;
+
     if (result.rows.length === 0) {
       return "User ID incorrect";
     }
+
+    const notificationResults = [];
 
     for (const channel of data.channels) {
       const results = this.sendThroughChannel(
@@ -20,7 +22,24 @@ class NotificationService {
         result.rows[0],
         data.message,
       );
+
+      if (results.status === false) {
+        const fallback = this.sendThroughChannel(
+          data.fallback,
+          result.rows[0],
+          data.message,
+        );
+        if (fallback.status === true) {
+          console.log("Fallback success");
+        } else {
+          console.log("Fallback failed");
+        }
+        notificationResults.push(fallback);
+      } else {
+        notificationResults.push(results);
+      }
     }
+    return notificationResults;
   }
   sendThroughChannel(channel, user, message) {
     const to = this.getRecipient(channel, user);

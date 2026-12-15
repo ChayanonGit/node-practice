@@ -1,15 +1,13 @@
 const createNotificationController = (notificationService) => {
   const createNotification = async (req, res) => {
     const data = req.body;
-    await notificationService.sendNotification(data);
+    const results = await notificationService.sendNotification(data);
     res.json({
       message: "Notification sent",
-      data: data,
+      data: results,
     });
   };
   return { createNotification };
 };
 
-
-
-module.exports  = {createNotificationController};
+module.exports = { createNotificationController };

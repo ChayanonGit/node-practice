@@ -1,4 +1,4 @@
-const walletService = require('./walletService');
+const walletService = require('../service/walletService');
 
 const addAccount = async (req,res , next) => {
 
