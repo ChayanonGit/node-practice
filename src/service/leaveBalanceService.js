@@ -38,6 +38,14 @@ class LeaveBalanceService {
 
     return result.rows; 
   }
+
+  async getData(id){
+    const result = await this.pool.query(
+      "SELECT * FROM leave_balances WHERE userId VALUES ($1) ",
+      [id],
+    )
+    return result.rows;
+  }
 }
 
 module.exports = { LeaveBalanceService };

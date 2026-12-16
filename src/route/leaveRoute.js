@@ -4,18 +4,17 @@ const createLeaveBalanceRoute = (LeaveBalanceController) => {
   const route = express.Router();
 
   route.post("/leave", LeaveBalanceController.insertQuota);
-
+  route.get("/leave:id", LeaveBalanceController.getData);
   return route;
 };
 //leave Request
 const createRequestLeave = (leaveRequestController) => {
-    const express = require("express");
-    const route = express.Router();
+  const express = require("express");
+  const route = express.Router();
 
-    route.post("/leave-request" , leaveRequestController.insertData);
+  route.post("/leave-request", leaveRequestController.insertData);
 
-    return route;
-}
+  return route;
+};
 
-
-module.exports = {createRequestLeave , createLeaveBalanceRoute};
+module.exports = { createRequestLeave, createLeaveBalanceRoute };
