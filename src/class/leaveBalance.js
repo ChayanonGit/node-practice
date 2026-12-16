@@ -1,11 +1,10 @@
 class LeaveBalance {
-  constructor(id, userId, leaveType, year, quota, used) {
-    this.id = id;
+  constructor(userId, leaveType, year, quota) {
     this.userId = userId;
     this.leaveType = leaveType;
     this.year = year;
     this.quota = quota;
-    this.used = used;
+    this.used = 0;
   }
 }
 

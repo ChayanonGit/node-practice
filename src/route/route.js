@@ -3,6 +3,7 @@ const router = express.Router();
 const controller  = require('../controller/controller');
 const userController = require('../controller/userController');
 const stockController = require('../controller/stockController');
+const { LeaveBalanceController } = require('../controller/leaveBalanceController');
 
 // const walletController = require('./walletController');
 // router.get("/get", (req, res) => {
@@ -34,7 +35,8 @@ router.post("/products/:id/stock/in", stockController.addStock);
 
 
 
-
+//leave management system
+router.post("/leave-balance" ,LeaveBalanceController)
 
 
 //wallet
