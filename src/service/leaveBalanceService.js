@@ -1,4 +1,4 @@
-const {LeaveBalance} = require("../class/leaveBalance");
+const { LeaveBalance } = require("../class/leaveBalance");
 class LeaveBalanceService {
   constructor(pool) {
     this.pool = pool;
@@ -36,15 +36,55 @@ class LeaveBalanceService {
       value,
     );
 
-    return result.rows; 
+    return result.rows;
   }
 
-  async getData(id){
+  async getData(id) {
     const result = await this.pool.query(
-      "SELECT * FROM leave_balances WHERE userId VALUES ($1) ",
+      "SELECT * FROM leave_balances WHERE employee_id = $1 ",
       [id],
-    )
+    );
     return result.rows;
+  }
+
+  async checkQuota(leaveType, days, userId) {
+    const result = await this.pool.query(
+      "SELECT leave_type,quota,used FROM leave_balances where employee_id = $1 AND leave_type = $2",
+      [userId, leaveType],
+    );
+    if (result.rows.length === 0) {
+      return "Not found";
+    }
+    const remaining = result.rows[0].quota - result.rows[0].used;
+    if (remaining >= days) {
+      return {
+        message: "Have Quota",
+        status: true,
+      };
+    } else {
+      return {
+        message: "Quota not enough",
+        status: false,
+      };
+    }
+  }
+
+  async checkType(leaveType, userId) {
+    const result = await this.pool.query(
+      "SELECT leave_type FROM leave_balances where employee_id = $1 AND leave_type = $2 ",
+      [userId, leaveType],
+    );
+    if (result.rows.length === 0) {
+      return {
+        message: "Not Found",
+        status: false,
+      };
+    }
+
+    return {
+      message: "type correct",
+      status: true,
+    };
   }
 }
 

@@ -56,10 +56,10 @@ app.use("/api", route);
 app.use("/apiNotify", notifycationRoute(notificationController));
 
 //leave route
-app.use("/leave", createLeaveBalanceRoute(leaveBalancesController));
+app.use("/leave-balance", createLeaveBalanceRoute(leaveBalancesController));
 
 //leave Request
-app.use("/leave", createRequestLeave(leaveRequestController));
+app.use("/leave-request", createRequestLeave(leaveRequestController));
 // Start server
 app.listen(port, () => {
   console.log(`Server running at http://localhost:${port}`);

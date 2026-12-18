@@ -1,11 +1,20 @@
 class LeaveRequest {
-    constructor(userId,leaveType,totalDays,reason,status){
-        this.userId = userId;
-        this.leaveType = leaveType;
-        this.totalDays = totalDays;
-        this.reason = reason;
-        this.status = "DRAFT";
-    }
+  constructor(userId, leaveType, totalDays, reason, startDate, endDate ,status = "DRAFT") {
+    this.userId = userId;
+    this.leaveType = leaveType;
+    this.totalDays = totalDays;
+    this.reason = reason;
+    this.status = status;
+    this.startDate = startDate;
+    this.endDate = endDate;
+  }
 
+  submit() {
+    if (this.status !== "DRAFT") {
+      throw new Error("Invalid status");
+    }
+    const leaveRequest = this.status = "PENDING";
+    return leaveRequest;
+  }
 }
-module.exports = { LeaveRequest};
+module.exports = { LeaveRequest };
