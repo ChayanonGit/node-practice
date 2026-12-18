@@ -16,5 +16,13 @@ class LeaveRequest {
     const leaveRequest = this.status = "PENDING";
     return leaveRequest;
   }
+
+  approve() {
+    if(this.status != "PENDING") {
+      throw new Error("Invalid status");
+    }
+    const leaveRequest = this.status ="APPROVED";
+    return leaveRequest;
+  }
 }
 module.exports = { LeaveRequest };

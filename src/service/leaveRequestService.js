@@ -90,23 +90,62 @@ class LeaveRequestService {
 
   async submitRequest(id) {
     const result = await this.pool.query(
-      "SELECT employee_id, leave_Type, total_days, reason, startDate, endDate , status from leave_requests where id = $1",
+      "SELECT employee_id, leave_Type, total_days, reason, start_date, end_date , status from leave_requests where id = $1",
       [id],
     );
-
-    const leaveRequest = new LeaveRequest(result.rows[0]);
-    leaveRequest.submit()
-    if(leaveRequest[0].length === 0){
+    if (result.rows.length === 0) {
       return {
-        message : "not found"
-      }
+        message: "not found",
+      };
     }
+    const leaveRequest = new LeaveRequest(
+      result.rows[0].employee_id,
+      result.rows[0].leave_type,
+      result.rows[0].total_days,
+      result.rows[0].reason,
+      result.rows[0].start_date,
+      result.rows[0].end_date,
+      result.rows[0].status,
+    );
+    leaveRequest.submit();
 
     const update = await this.pool.query(
-      "UPDATE leave_request SET status = VALUE($1)",
-      [leaveRequest]
+      "UPDATE leave_requests SET status = $1 WHERE id = $2 RETURNING *",
+      [leaveRequest.status, id],
     );
 
+    return update.rows;
+  }
+
+  async approveRequest(id) {
+    const result = await this.pool.query(
+      "SELECT employee_id, leave_Type, total_days, reason, start_date, end_date , status from leave_requests where id = $1",
+      [id],
+    );
+    if (result.rows.length === 0) {
+      return {
+        message: "not found",
+      };
+    }
+    const leaveRequest = new LeaveRequest(
+      result.rows[0].employee_id,
+      result.rows[0].leave_type,
+      result.rows[0].total_days,
+      result.rows[0].reason,
+      result.rows[0].start_date,
+      result.rows[0].end_date,
+      result.rows[0].status,
+    );
+    leaveRequest.approve();
+
+    const data = await this.checkBalance.deductQuota(leaveRequest.userId, leaveRequest.leaveType, leaveRequest.totalDays);
+    if(!data.status){
+      throw new Error(data.message);
+    }
+    const update = await this.pool.query(
+      "UPDATE leave_requests SET status = $1 WHERE id = $2 RETURNING *",
+      [leaveRequest.status, id],
+    );
     return update.rows;
   }
 }

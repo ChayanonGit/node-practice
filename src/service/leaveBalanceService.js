@@ -53,7 +53,10 @@ class LeaveBalanceService {
       [userId, leaveType],
     );
     if (result.rows.length === 0) {
-      return "Not found";
+      return {
+        message : "Not Found",
+        status : false
+      };
     }
     const remaining = result.rows[0].quota - result.rows[0].used;
     if (remaining >= days) {
@@ -84,6 +87,33 @@ class LeaveBalanceService {
     return {
       message: "type correct",
       status: true,
+    };
+  }
+
+  async deductQuota(userId, leaveType, totalDays) {
+    const checkquota = await this.checkQuota(leaveType, totalDays, userId);
+    if (!checkquota.status) {
+      return {
+        message : checkquota.message,
+        status : false
+      };
+    }
+
+    const result = await this.pool.query(
+      "UPDATE leave_balances SET used = used +$1 WHERE employee_id = $2 AND leave_type = $3 AND quota - used >= $1 RETURNING *",
+      [totalDays, userId, leaveType],
+    );
+
+    if (result.rows.length === 0) {
+      return {
+        message: "Not Found",
+        status: false,
+      };
+    }
+    return {
+      status: true,
+      message: "Deduct quota success",
+      data: result.rows[0],
     };
   }
 }
