@@ -138,8 +138,12 @@ class LeaveRequestService {
     );
     leaveRequest.approve();
 
-    const data = await this.checkBalance.deductQuota(leaveRequest.userId, leaveRequest.leaveType, leaveRequest.totalDays);
-    if(!data.status){
+    const data = await this.checkBalance.deductQuota(
+      leaveRequest.userId,
+      leaveRequest.leaveType,
+      leaveRequest.totalDays,
+    );
+    if (!data.status) {
       throw new Error(data.message);
     }
     const update = await this.pool.query(
@@ -148,5 +152,63 @@ class LeaveRequestService {
     );
     return update.rows;
   }
+
+  async RejectRequest(id) {
+    const result = await this.pool.query(
+      "SELECT employee_id, leave_Type, total_days, reason, start_date, end_date , status from leave_requests where id = $1",
+      [id],
+    );
+    if (result.rows.length === 0) {
+      return {
+        message: "not found",
+      };
+    }
+    const leaveRequest = new LeaveRequest(
+      result.rows[0].employee_id,
+      result.rows[0].leave_type,
+      result.rows[0].total_days,
+      result.rows[0].reason,
+      result.rows[0].start_date,
+      result.rows[0].end_date,
+      result.rows[0].status,
+    );
+    leaveRequest.reject();
+
+    const update = await this.pool.query(
+      "UPDATE leave_requests SET status = $1 WHERE id = $2 RETURNING *",
+      [leaveRequest.status, id],
+    );
+
+    return update.rows;
+  }
+
+  async cancelRequest(id) {
+    const result = await this.pool.query(
+      "SELECT employee_id, leave_Type, total_days, reason, start_date, end_date , status from leave_requests where id = $1",
+      [id],
+    );
+    if (result.rows.length === 0) {
+      return {
+        message: "not found",
+      };
+    }
+    const leaveRequest = new LeaveRequest(
+      result.rows[0].employee_id,
+      result.rows[0].leave_type,
+      result.rows[0].total_days,
+      result.rows[0].reason,
+      result.rows[0].start_date,
+      result.rows[0].end_date,
+      result.rows[0].status,
+    );
+    leaveRequest.cancel();
+    const update = await this.pool.query(
+      "UPDATE leave_requests SET status = $1 WHERE id = $2 RETURNING *",
+      [leaveRequest.status, id],
+    );
+
+    return update.rows;
+  }
+
 }
 module.exports = { LeaveRequestService };

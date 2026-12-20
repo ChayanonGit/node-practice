@@ -14,7 +14,11 @@ const createRequestLeave = (leaveRequestController) => {
 
   route.post("/leave", leaveRequestController.insertData);
   route.get("/leave/userId/:id", leaveRequestController.getData);
-  route.post("/leave/:id/submit",leaveRequestController.submitRequest);
+  route.post("/leave/:id/submit", leaveRequestController.submitRequest);
+  route.post("/leave/:id/approve", leaveRequestController.approveRequest);
+  route.post("/leave/:id/reject", leaveRequestController.RejectRequest);
+  route.post("/leave/:id/cancel", leaveRequestController.cancelRequest);
+
   return route;
 };
 

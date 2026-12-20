@@ -54,8 +54,8 @@ class LeaveBalanceService {
     );
     if (result.rows.length === 0) {
       return {
-        message : "Not Found",
-        status : false
+        message: "Not Found",
+        status: false,
       };
     }
     const remaining = result.rows[0].quota - result.rows[0].used;
@@ -94,8 +94,8 @@ class LeaveBalanceService {
     const checkquota = await this.checkQuota(leaveType, totalDays, userId);
     if (!checkquota.status) {
       return {
-        message : checkquota.message,
-        status : false
+        message: checkquota.message,
+        status: false,
       };
     }
 
@@ -115,6 +115,9 @@ class LeaveBalanceService {
       message: "Deduct quota success",
       data: result.rows[0],
     };
+  }
+  async refundQuota(userId, leaveType, totalDays, year) {
+    
   }
 }
 

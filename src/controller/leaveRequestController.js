@@ -4,6 +4,8 @@ class LeaveRequestController {
     this.insertData = this.insertData.bind(this);
     this.getData = this.getData.bind(this);
     this.submitRequest = this.submitRequest.bind(this);
+    this.approveRequest = this.approveRequest.bind(this);
+    this.RejectRequestRequest = this.RejectRequest.bind(this);
   }
 
   async insertData(req, res) {
@@ -22,6 +24,28 @@ class LeaveRequestController {
     const reqId = req.params.id;
     const result = await this.leaveServiceController.submitRequest(reqId);
     res.json(result);
+  }
+
+  async approveRequest(req , res) {
+    const reqId = req.params.id;
+    const result = await this.leaveServiceController.approveRequest(reqId);
+
+    res.json(result);
+
+  }
+  async RejectRequest(req , res) {
+    const reqId = req.params.id;
+    const result = await this.leaveServiceController.RejectRequest(reqId);
+
+    res.json(result);
+
+  }
+  async cancelRequest(req , res) {
+    const reqId = req.params.id;
+    const result = await this.leaveServiceController.cancelRequest(reqId);
+
+    res.json(result);
+
   }
 }
 module.exports = { LeaveRequestController };
