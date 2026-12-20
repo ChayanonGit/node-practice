@@ -5,7 +5,8 @@ class LeaveRequestController {
     this.getData = this.getData.bind(this);
     this.submitRequest = this.submitRequest.bind(this);
     this.approveRequest = this.approveRequest.bind(this);
-    this.RejectRequestRequest = this.RejectRequest.bind(this);
+    this.RejectRequest = this.RejectRequest.bind(this);
+    this.cancelRequest = this.cancelRequest.bind(this);
   }
 
   async insertData(req, res) {

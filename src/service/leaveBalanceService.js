@@ -117,7 +117,37 @@ class LeaveBalanceService {
     };
   }
   async refundQuota(userId, leaveType, totalDays, year) {
-    
+    const result = await this.pool.query(
+      "SELECT leave_type,quota,used,year  FROM leave_balances where employee_id = $1 AND leave_type = $2 AND year = $3",
+      [userId, leaveType, year],
+    );
+    if (result.rows.length === 0) {
+      return {
+        message: "Not Found",
+        status: false,
+      };
+    }
+    if (result.rows[0].used >= totalDays) {
+      const updateResult = await this.pool.query(
+        "UPDATE leave_balances SET USED = used - $1 WHERE employee_id = $2 AND leave_type = $3 AND year = $4 RETURNING *",
+        [totalDays, userId, leaveType, year],
+      );
+      if (updateResult.rows.length === 0) {
+        return {
+          message: "Not Found",
+          status: false,
+        };
+      }
+      return {
+        status: true,
+        message: "Refund quota success",
+        data: updateResult.rows[0],
+      };
+    } else {
+      return {
+        status: false,
+      };
+    }
   }
 }
 

@@ -1,6 +1,7 @@
 const { LeaveRequestValidator } = require("../class/leaveRequestsValidator");
 const { LeaveBalanceService } = require("./leaveBalanceService");
 const { LeaveRequest } = require("../class/leaveRequest");
+const { ref } = require("node:process");
 class LeaveRequestService {
   constructor(pool) {
     this.pool = pool;
@@ -202,6 +203,19 @@ class LeaveRequestService {
       result.rows[0].status,
     );
     leaveRequest.cancel();
+    const year = new Date(leaveRequest.startDate).getFullYear();
+    const refundquota = await this.checkBalance.refundQuota(
+      leaveRequest.userId,
+      leaveRequest.leaveType,
+      leaveRequest.totalDays,
+      year,
+    );
+    if(!refundquota.status){
+      return {
+        message: "Refund not success",
+        status : false 
+      }
+    }
     const update = await this.pool.query(
       "UPDATE leave_requests SET status = $1 WHERE id = $2 RETURNING *",
       [leaveRequest.status, id],
@@ -209,6 +223,5 @@ class LeaveRequestService {
 
     return update.rows;
   }
-
 }
 module.exports = { LeaveRequestService };
