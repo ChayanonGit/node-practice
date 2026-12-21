@@ -41,11 +41,16 @@ class LeaveRequest {
     return leaveRequest;
   }
   cancel() {
-    if (this.status !== "APPROVED") {
+    if (
+      this.status === "APPROVED" ||
+      this.status === "DRAFT" ||
+      this.status === "PENDING"
+    ) {
+      const leaveRequest = (this.status = "CANCELLED");
+      return leaveRequest;
+    } else {
       throw new Error("Invalid status");
     }
-    const leaveRequest = (this.status = "CANCEL");
-    return leaveRequest;
   }
 }
 module.exports = { LeaveRequest };

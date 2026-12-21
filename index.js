@@ -26,24 +26,41 @@ const {
   LeaveRequestController,
 } = require("./src/controller/leaveRequestController");
 //------------------------------------------------------------
-
+// Repository
+const {
+  leaveBalanceRepository,
+} = require("./src/repository/leaveBalanceRepository");
+const {
+  leaveRequestRepository,
+} = require("./src/repository/leaveRequestRepository");
+const requestRepository = new leaveRequestRepository(pool);
+//------------------------------------------------------------
 //create
 //notify ------------------------------------------------------------
-const notificationService = new NotificationService(pool, notificationConfig);
+const notificationService = new NotificationService(
+  pool,
+  notificationConfig.notifiers,
+);
+
 //send to controller
 const notificationController =
   createNotificationController(notificationService);
 
 //leave Balance------------------------------------------------------------
-const leaveBalancesService = new LeaveBalanceService(pool);
+const leaveBalancesService = new LeaveBalanceService(pool,leaveBalanceRepository);
 const leaveBalancesController = new LeaveBalanceController(
   leaveBalancesService,
 );
 
 //leaveRequest-------------------------------------------------------------
-const leaveRequestService = new LeaveRequestService(pool);
-const leaveRequestController = new LeaveRequestController(leaveRequestService);
+const leaveRequestService = new LeaveRequestService(
+  pool,
+  notificationService,
+  notificationConfig,
+  requestRepository,
+);
 
+const leaveRequestController = new LeaveRequestController(leaveRequestService);
 
 // ------------------------------------------------------------
 const app = express();

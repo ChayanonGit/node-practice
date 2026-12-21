@@ -125,6 +125,7 @@ class LeaveBalanceService {
       return {
         message: "Not Found",
         status: false,
+        data: year,
       };
     }
     if (result.rows[0].used >= totalDays) {

@@ -3,10 +3,13 @@ const { LeaveBalanceService } = require("./leaveBalanceService");
 const { LeaveRequest } = require("../class/leaveRequest");
 const { ref } = require("node:process");
 class LeaveRequestService {
-  constructor(pool) {
+  constructor(pool, notifier, notificationConfig, leaveRequestRepository) {
     this.pool = pool;
     this.validate = new LeaveRequestValidator();
     this.checkBalance = new LeaveBalanceService(pool);
+    this.notifier = notifier;
+    this.notificationConfig = notificationConfig;
+    this.leaveRequestRepository = leaveRequestRepository;
   }
 
   async insertData(data) {
@@ -63,30 +66,13 @@ class LeaveRequestService {
       throw new Error(checkQuota.message);
     }
 
-    //insert to db
-    const result = await this.pool.query(
-      "INSERT INTO leave_requests (employee_id,leave_type,total_days,reason,status,start_date,end_date) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *",
-      [
-        leaveRequests.userId,
-        leaveRequests.leaveType,
-        leaveRequests.totalDays,
-        leaveRequests.reason,
-        leaveRequests.status,
-        leaveRequests.startDate,
-        leaveRequests.endDate,
-      ],
-    );
-
-    return result.rows;
+    const requests = await this.leaveRequestRepository.create(leaveRequests);
+    return requests;
   }
 
   async getData(id) {
-    //query from leave_requests in db
-    const result = await this.pool.query(
-      "SELECT * FROM leave_requests WHERE employee_id = $1 ",
-      [id],
-    );
-    return result.rows;
+    const requests = await this.leaveRequestRepository.findByEmployeeId(id);
+    return requests;
   }
 
   async submitRequest(id) {
@@ -151,6 +137,18 @@ class LeaveRequestService {
       "UPDATE leave_requests SET status = $1 WHERE id = $2 RETURNING *",
       [leaveRequest.status, id],
     );
+    const notificationData = {
+      userId: leaveRequest.userId,
+      channels: this.notificationConfig.leaveNotificationConfig.channels,
+      fallback: this.notificationConfig.leaveNotificationConfig.fallback,
+      message: "Your leave request has been approved.",
+    };
+    try {
+      await this.notifier.sendNotification(notificationData);
+    } catch (error) {
+      console.error("Approval notification failed:", error);
+    }
+
     return update.rows;
   }
 
@@ -179,7 +177,18 @@ class LeaveRequestService {
       "UPDATE leave_requests SET status = $1 WHERE id = $2 RETURNING *",
       [leaveRequest.status, id],
     );
+    const notificationData = {
+      userId: leaveRequest.userId,
+      channels: this.notificationConfig.leaveNotificationConfig.channels,
+      fallback: this.notificationConfig.leaveNotificationConfig.fallback,
+      message: "Your leave request has been Rejected.",
+    };
 
+    try {
+      await this.notifier.sendNotification(notificationData);
+    } catch (error) {
+      console.error("Rejection notification failed:", error);
+    }
     return update.rows;
   }
 
@@ -202,24 +211,41 @@ class LeaveRequestService {
       result.rows[0].end_date,
       result.rows[0].status,
     );
+    const previousStatus = leaveRequest.status;
     leaveRequest.cancel();
-    const year = new Date(leaveRequest.startDate).getFullYear();
-    const refundquota = await this.checkBalance.refundQuota(
-      leaveRequest.userId,
-      leaveRequest.leaveType,
-      leaveRequest.totalDays,
-      year,
-    );
-    if(!refundquota.status){
-      return {
-        message: "Refund not success",
-        status : false 
+    if (previousStatus === "APPROVED") {
+      const year = new Date(leaveRequest.startDate).getFullYear();
+      const refundquota = await this.checkBalance.refundQuota(
+        leaveRequest.userId,
+        leaveRequest.leaveType,
+        leaveRequest.totalDays,
+        year,
+      );
+      if (!refundquota.status) {
+        return {
+          message: refundquota.message,
+          status: false,
+          data: refundquota.data,
+        };
       }
     }
     const update = await this.pool.query(
       "UPDATE leave_requests SET status = $1 WHERE id = $2 RETURNING *",
       [leaveRequest.status, id],
     );
+
+    const notificationData = {
+      userId: leaveRequest.userId,
+      channels: this.notificationConfig.leaveNotificationConfig.channels,
+      fallback: this.notificationConfig.leaveNotificationConfig.fallback,
+      message: "Your leave request has been Cancelled.",
+    };
+
+    try {
+      await this.notifier.sendNotification(notificationData);
+    } catch (error) {
+      console.error("Cancellation notification failed:", error);
+    }
 
     return update.rows;
   }
