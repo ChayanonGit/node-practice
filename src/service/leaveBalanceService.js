@@ -1,15 +1,15 @@
 const { LeaveBalance } = require("../class/leaveBalance");
+const { AppError } = require("../errors/appError");
 class LeaveBalanceService {
-  constructor(pool) {
-    this.pool = pool;
+  constructor(balanceRepository) {
+    this.balanceRepository = balanceRepository;
   }
 
   async insertQuota(data) {
-    const balances = [];
+    const value = [];
 
     for (const leaveType in data.quotas) {
       const totalQuota = data.quotas[leaveType];
-
       const balance = new LeaveBalance(
         data.userId,
         leaveType,
@@ -17,12 +17,6 @@ class LeaveBalanceService {
         totalQuota,
       );
 
-      balances.push(balance);
-    }
-
-    const value = [];
-
-    for (const balance of balances) {
       value.push(
         balance.userId,
         balance.leaveType,
@@ -31,57 +25,38 @@ class LeaveBalanceService {
       );
     }
 
-    const result = await this.pool.query(
-      "INSERT INTO leave_balances (employee_id,leave_type,year,quota) VALUES ($1,$2,$3,$4) , ($5,$6,$7,$8) , ($9,$10,$11,$12) RETURNING *",
-      value,
-    );
+    const balanceCreate = await this.balanceRepository.create(value);
 
-    return result.rows;
+    return balanceCreate;
   }
 
   async getData(id) {
-    const result = await this.pool.query(
-      "SELECT * FROM leave_balances WHERE employee_id = $1 ",
-      [id],
-    );
-    return result.rows;
+    const balanceGetdata = await this.balanceRepository.getBalance(id);
+
+    return balanceGetdata;
   }
 
   async checkQuota(leaveType, days, userId) {
-    const result = await this.pool.query(
-      "SELECT leave_type,quota,used FROM leave_balances where employee_id = $1 AND leave_type = $2",
-      [userId, leaveType],
-    );
-    if (result.rows.length === 0) {
-      return {
-        message: "Not Found",
-        status: false,
-      };
+    const balance = await this.balanceRepository.findBalance(userId, leaveType);
+
+    if (!balance) {
+      throw new AppError("Not found", 404, "NOT_FOUND");
     }
-    const remaining = result.rows[0].quota - result.rows[0].used;
+    const remaining = balance.quota - balance.used;
     if (remaining >= days) {
       return {
         message: "Have Quota",
         status: true,
       };
     } else {
-      return {
-        message: "Quota not enough",
-        status: false,
-      };
+      throw new AppError("Quota not enough", 409, "NOT_ENOUGH_QUOTA");
     }
   }
 
   async checkType(leaveType, userId) {
-    const result = await this.pool.query(
-      "SELECT leave_type FROM leave_balances where employee_id = $1 AND leave_type = $2 ",
-      [userId, leaveType],
-    );
-    if (result.rows.length === 0) {
-      return {
-        message: "Not Found",
-        status: false,
-      };
+    const checktype = await this.balanceRepository.findType(userId, leaveType);
+    if (!checktype) {
+      throw new AppError("Not found", 404, "NOT_FOUND");
     }
 
     return {
@@ -91,63 +66,58 @@ class LeaveBalanceService {
   }
 
   async deductQuota(userId, leaveType, totalDays) {
-    const checkquota = await this.checkQuota(leaveType, totalDays, userId);
-    if (!checkquota.status) {
-      return {
-        message: checkquota.message,
-        status: false,
-      };
-    }
+    await this.checkQuota(leaveType, totalDays, userId);
 
-    const result = await this.pool.query(
-      "UPDATE leave_balances SET used = used +$1 WHERE employee_id = $2 AND leave_type = $3 AND quota - used >= $1 RETURNING *",
-      [totalDays, userId, leaveType],
+    const balance = await this.balanceRepository.deductQuota(
+      userId,
+      leaveType,
+      totalDays,
     );
 
-    if (result.rows.length === 0) {
-      return {
-        message: "Not Found",
-        status: false,
-      };
+    if (!balance) {
+      throw new AppError(
+        "Unable to deduct quota",
+        409,
+        "QUOTA_DEDUCTION_CONFLICT",
+      );
     }
     return {
       status: true,
       message: "Deduct quota success",
-      data: result.rows[0],
+      data: balance,
     };
   }
+
   async refundQuota(userId, leaveType, totalDays, year) {
-    const result = await this.pool.query(
-      "SELECT leave_type,quota,used,year  FROM leave_balances where employee_id = $1 AND leave_type = $2 AND year = $3",
-      [userId, leaveType, year],
+    const balance = await this.balanceRepository.findBalanceByYear(
+      userId,
+      leaveType,
+      year,
     );
-    if (result.rows.length === 0) {
-      return {
-        message: "Not Found",
-        status: false,
-        data: year,
-      };
+    if (!balance) {
+      throw new AppError("Not found", 404, "NOT_FOUND");
     }
-    if (result.rows[0].used >= totalDays) {
-      const updateResult = await this.pool.query(
-        "UPDATE leave_balances SET USED = used - $1 WHERE employee_id = $2 AND leave_type = $3 AND year = $4 RETURNING *",
-        [totalDays, userId, leaveType, year],
+    if (balance.used >= totalDays) {
+      const refundedBalance = await this.balanceRepository.refundQuota(
+        userId,
+        leaveType,
+        totalDays,
+        year,
       );
-      if (updateResult.rows.length === 0) {
-        return {
-          message: "Not Found",
-          status: false,
-        };
+      if (!refundedBalance) {
+        throw new AppError("Not found", 404, "NOT_FOUND");
       }
       return {
         status: true,
         message: "Refund quota success",
-        data: updateResult.rows[0],
+        data: refundedBalance,
       };
     } else {
-      return {
-        status: false,
-      };
+      throw new AppError(
+        "Refund exceeds used leave days",
+        409,
+        "INVALID_QUOTA_REFUND",
+      );
     }
   }
 }

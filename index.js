@@ -4,6 +4,9 @@ const pool = require("./config/db");
 
 //require//
 //notify ------------------------------------------------------------
+//MiddleWare --------------------------------------------------------
+const { errorMiddleware } = require("./middleware/errorMiddleware");
+// ---------------------------------------------------------------------
 //ROUTE NOTIFY
 const notifycationRoute = require("./src/route/notifycationRoute");
 // ------------------------------------------------------------
@@ -30,15 +33,20 @@ const {
 const {
   leaveBalanceRepository,
 } = require("./src/repository/leaveBalanceRepository");
+const balanceRepository = new leaveBalanceRepository(pool);
 const {
   leaveRequestRepository,
 } = require("./src/repository/leaveRequestRepository");
 const requestRepository = new leaveRequestRepository(pool);
+const {
+  NotificationRepository,
+} = require("./src/repository/notificationRepository");
+const notificationRepository = new NotificationRepository(pool);
 //------------------------------------------------------------
 //create
 //notify ------------------------------------------------------------
 const notificationService = new NotificationService(
-  pool,
+  notificationRepository,
   notificationConfig.notifiers,
 );
 
@@ -47,17 +55,17 @@ const notificationController =
   createNotificationController(notificationService);
 
 //leave Balance------------------------------------------------------------
-const leaveBalancesService = new LeaveBalanceService(pool,leaveBalanceRepository);
+const leaveBalancesService = new LeaveBalanceService(balanceRepository);
 const leaveBalancesController = new LeaveBalanceController(
   leaveBalancesService,
 );
 
 //leaveRequest-------------------------------------------------------------
 const leaveRequestService = new LeaveRequestService(
-  pool,
   notificationService,
   notificationConfig,
   requestRepository,
+  leaveBalancesService,
 );
 
 const leaveRequestController = new LeaveRequestController(leaveRequestService);
@@ -77,6 +85,8 @@ app.use("/leave-balance", createLeaveBalanceRoute(leaveBalancesController));
 
 //leave Request
 app.use("/leave-request", createRequestLeave(leaveRequestController));
+
+app.use(errorMiddleware);
 // Start server
 app.listen(port, () => {
   console.log(`Server running at http://localhost:${port}`);

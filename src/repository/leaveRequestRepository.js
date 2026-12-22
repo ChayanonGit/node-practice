@@ -17,7 +17,7 @@ class leaveRequestRepository {
       ],
     );
 
-    return result.rows;
+    return result.rows[0];
   }
 
   async findByEmployeeId(userId) {
@@ -28,5 +28,22 @@ class leaveRequestRepository {
 
     return result.rows;
   }
+
+  async findRequest(id) {
+    const result = await this.pool.query(
+      "SELECT employee_id, leave_Type, total_days, reason, start_date, end_date , status from leave_requests where id = $1",
+      [id],
+    );
+
+    return result.rows[0];
+  }
+
+  async updateStatus(status, id) {
+    const update = await this.pool.query(
+      "UPDATE leave_requests SET status = $1 WHERE id = $2 RETURNING *",
+      [status, id],
+    );
+    return update;
+  }
 }
-module.exports = {leaveRequestRepository};
+module.exports = { leaveRequestRepository };

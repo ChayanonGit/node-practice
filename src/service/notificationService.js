@@ -1,16 +1,13 @@
 class NotificationService {
-  constructor(pool, notifiers) {
-    this.pool = pool;
+  constructor(notificationRepository, notifiers) {
+    this.notificationRepository = notificationRepository;
     this.notifiers = notifiers;
   }
 
   async sendNotification(data) {
-    const result = await this.pool.query(
-      "SELECT id, email, phone, line_user_id FROM users WHERE id = $1",
-      [data.userId],
-    );
+    const user = await this.notificationRepository.findRecipientById(data.userId);
 
-    if (result.rows.length === 0) {
+    if (!user) {
       return "User ID incorrect";
     }
 
@@ -19,14 +16,14 @@ class NotificationService {
     for (const channel of data.channels) {
       const results = this.sendThroughChannel(
         channel,
-        result.rows[0],
+        user,
         data.message,
       );
 
       if (results.status === false) {
         const fallback = this.sendThroughChannel(
           data.fallback,
-          result.rows[0],
+          user,
           data.message,
         );
         if (fallback.status === true) {

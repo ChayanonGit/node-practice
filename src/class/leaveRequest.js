@@ -1,3 +1,5 @@
+const { AppError } = require("../errors/appError");
+
 class LeaveRequest {
   constructor(
     userId,
@@ -19,7 +21,7 @@ class LeaveRequest {
 
   submit() {
     if (this.status !== "DRAFT") {
-      throw new Error("Invalid status");
+      throw new AppError("Invalid status", 409, "INVALID_STATUS");
     }
     const leaveRequest = (this.status = "PENDING");
     return leaveRequest;
@@ -27,7 +29,7 @@ class LeaveRequest {
 
   approve() {
     if (this.status != "PENDING") {
-      throw new Error("Invalid status");
+      throw new AppError("Invalid status", 409, "INVALID_STATUS");
     }
     const leaveRequest = (this.status = "APPROVED");
     return leaveRequest;
@@ -35,7 +37,7 @@ class LeaveRequest {
 
   reject() {
     if (this.status !== "PENDING") {
-      throw new Error("Invalid status");
+      throw new AppError("Invalid status", 409, "INVALID_STATUS");
     }
     const leaveRequest = (this.status = "REJECTED");
     return leaveRequest;
@@ -49,7 +51,7 @@ class LeaveRequest {
       const leaveRequest = (this.status = "CANCELLED");
       return leaveRequest;
     } else {
-      throw new Error("Invalid status");
+      throw new AppError("Invalid status", 409, "INVALID_STATUS");
     }
   }
 }

@@ -1,12 +1,16 @@
 const { LeaveRequestValidator } = require("../class/leaveRequestsValidator");
-const { LeaveBalanceService } = require("./leaveBalanceService");
 const { LeaveRequest } = require("../class/leaveRequest");
-const { ref } = require("node:process");
+const { AppError } = require("../errors/appError");
+
 class LeaveRequestService {
-  constructor(pool, notifier, notificationConfig, leaveRequestRepository) {
-    this.pool = pool;
+  constructor(
+    notifier,
+    notificationConfig,
+    leaveRequestRepository,
+    leaveBalanceService,
+  ) {
     this.validate = new LeaveRequestValidator();
-    this.checkBalance = new LeaveBalanceService(pool);
+    this.checkBalance = leaveBalanceService;
     this.notifier = notifier;
     this.notificationConfig = notificationConfig;
     this.leaveRequestRepository = leaveRequestRepository;
@@ -38,33 +42,18 @@ class LeaveRequestService {
     );
 
     if (!valitDays.status) {
-      throw new Error(valitDays.message);
+      throw new AppError(valitDays.message, 400);
     }
     if (!valttMedCert.status) {
-      throw new Error(valttMedCert.message);
+      throw new AppError(valttMedCert.message, 400);
     }
     if (!validVacationAdvance.status) {
-      throw new Error(validVacationAdvance.message);
+      throw new AppError(validVacationAdvance.message, 400);
     }
 
     //send to check quota / check type  class leaveBalanceService
-    const checkQuota = await this.checkBalance.checkQuota(
-      data.leaveType,
-      data.days,
-      data.userId,
-    );
-    const checkType = await this.checkBalance.checkType(
-      data.leaveType,
-      data.userId,
-    );
-
-    if (!checkType.status) {
-      throw new Error(checkType.message);
-    }
-
-    if (!checkQuota.status) {
-      throw new Error(checkQuota.message);
-    }
+    await this.checkBalance.checkQuota(data.leaveType, data.days, data.userId);
+    await this.checkBalance.checkType(data.leaveType, data.userId);
 
     const requests = await this.leaveRequestRepository.create(leaveRequests);
     return requests;
@@ -72,70 +61,75 @@ class LeaveRequestService {
 
   async getData(id) {
     const requests = await this.leaveRequestRepository.findByEmployeeId(id);
+    if (requests.length ===0) {
+      throw new AppError(
+        "Requests not found",
+        404,
+        "REQUEST_NOT_FOUND",
+      );
+    }
     return requests;
   }
 
   async submitRequest(id) {
-    const result = await this.pool.query(
-      "SELECT employee_id, leave_Type, total_days, reason, start_date, end_date , status from leave_requests where id = $1",
-      [id],
-    );
-    if (result.rows.length === 0) {
-      return {
-        message: "not found",
-      };
+    const requests = await this.leaveRequestRepository.findRequest(id);
+
+    if (!requests) {
+      throw new AppError(
+        "Leave requests not found",
+        404,
+        "LEAVE_REQUEST_NOT_FOUND",
+      );
     }
+
     const leaveRequest = new LeaveRequest(
-      result.rows[0].employee_id,
-      result.rows[0].leave_type,
-      result.rows[0].total_days,
-      result.rows[0].reason,
-      result.rows[0].start_date,
-      result.rows[0].end_date,
-      result.rows[0].status,
+      requests.employee_id,
+      requests.leave_type,
+      requests.total_days,
+      requests.reason,
+      requests.start_date,
+      requests.end_date,
+      requests.status,
     );
     leaveRequest.submit();
 
-    const update = await this.pool.query(
-      "UPDATE leave_requests SET status = $1 WHERE id = $2 RETURNING *",
-      [leaveRequest.status, id],
+    const update = await this.leaveRequestRepository.updateStatus(
+      leaveRequest.status,
+      id,
     );
 
     return update.rows;
   }
 
   async approveRequest(id) {
-    const result = await this.pool.query(
-      "SELECT employee_id, leave_Type, total_days, reason, start_date, end_date , status from leave_requests where id = $1",
-      [id],
-    );
-    if (result.rows.length === 0) {
-      return {
-        message: "not found",
-      };
+    const requests = await this.leaveRequestRepository.findRequest(id);
+    if (!requests) {
+      throw new AppError(
+        "Leave requests not found",
+        404,
+        "LEAVE_REQUEST_NOT_FOUND",
+      );
     }
     const leaveRequest = new LeaveRequest(
-      result.rows[0].employee_id,
-      result.rows[0].leave_type,
-      result.rows[0].total_days,
-      result.rows[0].reason,
-      result.rows[0].start_date,
-      result.rows[0].end_date,
-      result.rows[0].status,
+      requests.employee_id,
+      requests.leave_type,
+      requests.total_days,
+      requests.reason,
+      requests.start_date,
+      requests.end_date,
+      requests.status,
     );
     leaveRequest.approve();
 
-    const data = await this.checkBalance.deductQuota(
+    await this.checkBalance.deductQuota(
       leaveRequest.userId,
       leaveRequest.leaveType,
       leaveRequest.totalDays,
     );
-    if (!data.status) {
-      throw new Error(data.message);
-    }
-    const update = await this.pool.query(
-      "UPDATE leave_requests SET status = $1 WHERE id = $2 RETURNING *",
-      [leaveRequest.status, id],
+
+    const update = await this.leaveRequestRepository.updateStatus(
+      leaveRequest.status,
+      id,
     );
     const notificationData = {
       userId: leaveRequest.userId,
@@ -153,29 +147,28 @@ class LeaveRequestService {
   }
 
   async RejectRequest(id) {
-    const result = await this.pool.query(
-      "SELECT employee_id, leave_Type, total_days, reason, start_date, end_date , status from leave_requests where id = $1",
-      [id],
-    );
-    if (result.rows.length === 0) {
-      return {
-        message: "not found",
-      };
+    const requests = await this.leaveRequestRepository.findRequest(id);
+    if (!requests) {
+      throw new AppError(
+        "Leave requests not found",
+        404,
+        "LEAVE_REQUEST_NOT_FOUND",
+      );
     }
     const leaveRequest = new LeaveRequest(
-      result.rows[0].employee_id,
-      result.rows[0].leave_type,
-      result.rows[0].total_days,
-      result.rows[0].reason,
-      result.rows[0].start_date,
-      result.rows[0].end_date,
-      result.rows[0].status,
+      requests.employee_id,
+      requests.leave_type,
+      requests.total_days,
+      requests.reason,
+      requests.start_date,
+      requests.end_date,
+      requests.status,
     );
     leaveRequest.reject();
 
-    const update = await this.pool.query(
-      "UPDATE leave_requests SET status = $1 WHERE id = $2 RETURNING *",
-      [leaveRequest.status, id],
+    const update = await this.leaveRequestRepository.updateStatus(
+      leaveRequest.status,
+      id,
     );
     const notificationData = {
       userId: leaveRequest.userId,
@@ -193,45 +186,39 @@ class LeaveRequestService {
   }
 
   async cancelRequest(id) {
-    const result = await this.pool.query(
-      "SELECT employee_id, leave_Type, total_days, reason, start_date, end_date , status from leave_requests where id = $1",
-      [id],
-    );
-    if (result.rows.length === 0) {
-      return {
-        message: "not found",
-      };
+    const requests = await this.leaveRequestRepository.findRequest(id);
+
+    if (!requests) {
+      throw new AppError(
+        "Leave requests not found",
+        404,
+        "LEAVE_REQUEST_NOT_FOUND",
+      );
     }
     const leaveRequest = new LeaveRequest(
-      result.rows[0].employee_id,
-      result.rows[0].leave_type,
-      result.rows[0].total_days,
-      result.rows[0].reason,
-      result.rows[0].start_date,
-      result.rows[0].end_date,
-      result.rows[0].status,
+      requests.employee_id,
+      requests.leave_type,
+      requests.total_days,
+      requests.reason,
+      requests.start_date,
+      requests.end_date,
+      requests.status,
     );
     const previousStatus = leaveRequest.status;
     leaveRequest.cancel();
     if (previousStatus === "APPROVED") {
       const year = new Date(leaveRequest.startDate).getFullYear();
-      const refundquota = await this.checkBalance.refundQuota(
+      await this.checkBalance.refundQuota(
         leaveRequest.userId,
         leaveRequest.leaveType,
         leaveRequest.totalDays,
         year,
       );
-      if (!refundquota.status) {
-        return {
-          message: refundquota.message,
-          status: false,
-          data: refundquota.data,
-        };
-      }
     }
-    const update = await this.pool.query(
-      "UPDATE leave_requests SET status = $1 WHERE id = $2 RETURNING *",
-      [leaveRequest.status, id],
+
+    const update = await this.leaveRequestRepository.updateStatus(
+      leaveRequest.status,
+      id,
     );
 
     const notificationData = {

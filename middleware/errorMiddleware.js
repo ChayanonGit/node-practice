@@ -1,12 +1,18 @@
+const { AppError } = require("../src/errors/appError");
 const errorMiddleware = (err, req, res, next) => {
+  if (err instanceof AppError) {
+    return res.status(err.statusCode).json({
+      code: err.code,
+      message: err.message,
+    });
+  }
+
   console.error(err);
 
-  res.status(500).json({
+  return res.status(500).json({
     message: "Server Error",
-    error: err.message,
   });
 };
-
-module.exports= {
-    errorMiddleware,
+module.exports = {
+  errorMiddleware,
 };

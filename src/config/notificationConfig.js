@@ -9,7 +9,7 @@ const notifiers = {
 };
 
 const leaveNotificationConfig = {
-  channels: ["a"],
+  channels: ["email"],
   fallback: "sms",
 };
 
