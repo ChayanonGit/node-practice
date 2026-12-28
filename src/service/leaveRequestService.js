@@ -61,19 +61,14 @@ class LeaveRequestService {
 
   async getData(id) {
     const requests = await this.leaveRequestRepository.findByEmployeeId(id);
-    if (requests.length ===0) {
-      throw new AppError(
-        "Requests not found",
-        404,
-        "REQUEST_NOT_FOUND",
-      );
+    if (requests.length === 0) {
+      throw new AppError("Requests not found", 404, "REQUEST_NOT_FOUND");
     }
     return requests;
   }
 
   async submitRequest(id) {
     const requests = await this.leaveRequestRepository.findRequest(id);
-
     if (!requests) {
       throw new AppError(
         "Leave requests not found",
@@ -81,7 +76,6 @@ class LeaveRequestService {
         "LEAVE_REQUEST_NOT_FOUND",
       );
     }
-
     const leaveRequest = new LeaveRequest(
       requests.employee_id,
       requests.leave_type,
@@ -92,7 +86,18 @@ class LeaveRequestService {
       requests.status,
     );
     leaveRequest.submit();
+    const pendingDays = await this.leaveRequestRepository.sumTotalDays(
+      leaveRequest.userId,
+      leaveRequest.leaveType,
+      leaveRequest.status,
+    );
 
+    await this.checkBalance.checkQuota(
+      leaveRequest.leaveType,
+      leaveRequest.totalDays,
+      leaveRequest.userId,
+      pendingDays,
+    );
     const update = await this.leaveRequestRepository.updateStatus(
       leaveRequest.status,
       id,

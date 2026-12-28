@@ -7,6 +7,7 @@ class Library {
     this.books = [];
     this.loans = [];
   }
+
   borrow(memberId, bookId) {
     let count = 0;
     let memberFound = false;
@@ -46,11 +47,13 @@ class Library {
         }
       }
     }
+
     if (bookFound === false) {
       return {
         message: "Book Not found",
       };
     }
+
     //create borrow request
     const borrowDate = new Date();
     const dueDate = new Date(borrowDate);
@@ -63,6 +66,7 @@ class Library {
       data: loanData,
     };
   }
+
   //return book
   returnBook(memberId, bookId, returnDate) {
     if (!returnDate) {

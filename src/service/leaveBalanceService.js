@@ -36,13 +36,12 @@ class LeaveBalanceService {
     return balanceGetdata;
   }
 
-  async checkQuota(leaveType, days, userId) {
+  async checkQuota(leaveType, days, userId, pendingDays = 0) {
     const balance = await this.balanceRepository.findBalance(userId, leaveType);
-
     if (!balance) {
       throw new AppError("Not found", 404, "NOT_FOUND");
     }
-    const remaining = balance.quota - balance.used;
+    const remaining = balance.quota - balance.used - pendingDays;
     if (remaining >= days) {
       return {
         message: "Have Quota",

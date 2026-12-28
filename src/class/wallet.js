@@ -1,5 +1,3 @@
-const { error } = require("node:console");
-
 class Wallet {
   #balance;
   #name;
@@ -32,7 +30,6 @@ class Wallet {
   }
 
   withdraw(amount) {
-    // const data = this.#history.amount;
     let total = 0;
     for (const datas of this.#history) {
       if (
@@ -70,11 +67,11 @@ class Wallet {
   }
 }
 
-// const account1 = new Wallet("A");
-// console.log(account1.name);
-// account1.deposit(300000);
-// account1.withdraw(25000);
-// console.log(account1.balance);
-// console.log(account1.getHistory());
+const account1 = new Wallet("A");
+console.log(account1.name);
+account1.deposit(300000);
+account1.withdraw(20000);
+console.log(account1.balance);
+console.log(account1.getHistory());
 
 module.exports = { Wallet };

@@ -45,5 +45,13 @@ class leaveRequestRepository {
     );
     return update;
   }
+
+  async sumTotalDays(userId, leaveType, status) {
+    const sum = await this.pool.query(
+      "select COALESCE(SUM(total_days), 0) AS pending_days from leave_requests where employee_id = $1 AND leave_type = $2 AND status =$3",
+      [userId, leaveType, status],
+    );
+    return Number(sum.rows[0].pending_days);
+  }
 }
 module.exports = { leaveRequestRepository };

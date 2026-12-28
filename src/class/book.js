@@ -20,6 +20,7 @@ class Book {
       }
     }
   }
+  
   returnBook(bookId) {
     if (this.bookId === bookId) {
       this.isAvailable = true;
